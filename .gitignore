@@ -34,3 +34,11 @@ npm-debug.log*
 # Misc
 .DS_Store
 *.pem
+
+# Prisma
+apps/api/prisma/migrations/
+
+# Docker volumes (local data)
+postgres_data/
+redis_data/
+pgadmin_data/

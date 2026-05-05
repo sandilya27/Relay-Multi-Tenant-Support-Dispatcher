@@ -1,0 +1,140 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum Role {
+  SUPERADMIN
+  TENANT_ADMIN
+}
+
+enum Tier {
+  GOLD
+  SILVER
+  BRONZE
+}
+
+enum TicketStatus {
+  OPEN
+  PENDING
+  RESOLVED
+}
+
+enum Priority {
+  LOW
+  HIGH
+}
+
+enum AgentStatus {
+  PENDING
+  PROCESSING
+  DONE
+  FAILED
+}
+
+// ─── Models ───────────────────────────────────────────────────────────────────
+
+model Tenant {
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  users       User[]
+  customers   Customer[]
+  kbArticles  KbArticle[]
+  tickets     Ticket[]
+  agentTraces AgentTrace[]
+
+  @@map("tenants")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  tenantId     String?  @map("tenant_id") // null for superadmin
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         Role     @default(TENANT_ADMIN)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("users")
+}
+
+model Customer {
+  id        String   @id @default(uuid())
+  tenantId  String   @map("tenant_id")
+  email     String
+  name      String
+  tier      Tier     @default(BRONZE)
+  metadata  Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tickets Ticket[]
+
+  // A customer email must be unique within a tenant — not globally
+  @@unique([tenantId, email])
+  @@map("customers")
+}
+
+model KbArticle {
+  id        String   @id @default(uuid())
+  tenantId  String   @map("tenant_id")
+  title     String
+  content   String
+  tags      String[]
+  createdAt DateTime @default(now()) @map("created_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("kb_articles")
+}
+
+model Ticket {
+  id                  String       @id @default(uuid())
+  tenantId            String       @map("tenant_id")
+  customerId          String?      @map("customer_id")
+  customerEmail       String       @map("customer_email")
+  customerName        String       @map("customer_name")
+  subject             String
+  description         String
+  status              TicketStatus @default(OPEN)
+  priority            Priority     @default(LOW)
+  suggestedResolution String?      @map("suggested_resolution")
+  agentStatus         AgentStatus  @default(PENDING) @map("agent_status")
+  createdAt           DateTime     @default(now()) @map("created_at")
+  updatedAt           DateTime     @updatedAt @map("updated_at")
+
+  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer   Customer?   @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  agentTrace AgentTrace?
+
+  @@map("tickets")
+}
+
+model AgentTrace {
+  id        String   @id @default(uuid())
+  ticketId  String   @unique @map("ticket_id")
+  tenantId  String   @map("tenant_id")
+  toolCalls Json     @map("tool_calls") // Array of { tool, args, result, timestamp }
+  reasoning String
+  decision  String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("agent_traces")
+}
