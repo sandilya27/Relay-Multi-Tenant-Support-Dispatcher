@@ -42,3 +42,6 @@ apps/api/prisma/migrations/
 postgres_data/
 redis_data/
 pgadmin_data/
+
+# agent context files
+agent/

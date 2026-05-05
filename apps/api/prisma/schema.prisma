@@ -90,15 +90,19 @@ model Customer {
 }
 
 model KbArticle {
-  id        String   @id @default(uuid())
-  tenantId  String   @map("tenant_id")
+  id        String                 @id @default(uuid())
+  tenantId  String                 @map("tenant_id")
   title     String
   content   String
   tags      String[]
-  createdAt DateTime @default(now()) @map("created_at")
+  // Vector embedding for semantic search (text-embedding-3-small = 1536 dims)
+  // Generated when article is created/updated, used by search_kb tool
+  embedding Unsupported("vector(1536)")?
+  createdAt DateTime               @default(now()) @map("created_at")
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
+  @@index([tenantId])
   @@map("kb_articles")
 }
 
