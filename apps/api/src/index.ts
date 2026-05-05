@@ -7,7 +7,15 @@ import { errorHandler, notFoundHandler } from './middleware/error.js';
 import { db } from './lib/db.js';
 import { redis } from './lib/redis.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
+import { tenantsRoutes } from './modules/tenants/tenants.routes.js';
+import { customersRoutes } from './modules/customers/customers.routes.js';
+import { kbRoutes } from './modules/kb/kb.routes.js';
+import { ticketsRoutes } from './modules/tickets/tickets.routes.js';
 import { HealthCheck } from '@workspace/types';
+import { bullBoardAdapter } from './lib/queues.js';
+
+// Side-effect: Start BullMQ worker
+import './modules/agent/agent.worker.js';
 
 const app = express();
 const port = env.PORT;
@@ -17,8 +25,15 @@ app.use(cors());
 app.use(express.json());
 app.use(httpLogger);
 
+// Bull Board
+app.use('/admin/queues', bullBoardAdapter.getRouter());
+
 // Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/tenants', tenantsRoutes);
+app.use('/api/customers', customersRoutes);
+app.use('/api/kb', kbRoutes);
+app.use('/api/tickets', ticketsRoutes);
 
 // Health Check
 app.get('/api/health', async (_req, res) => {

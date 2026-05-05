@@ -1,7 +1,34 @@
 import { PrismaClient, Role, Tier } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import { OpenAI } from 'openai';
+import dotenv from 'dotenv';
+
+dotenv.config(); // Ensure env vars are loaded
 
 const prisma = new PrismaClient();
+
+// Initialize OpenAI conditionally
+const openai = process.env.OPENAI_EMBEDDING_API_KEY
+  ? new OpenAI({ apiKey: process.env.OPENAI_EMBEDDING_API_KEY })
+  : null;
+
+// Helper function to generate embedding (falls back to random 1536-dim vector if no key)
+async function getEmbedding(text: string): Promise<number[]> {
+  if (openai) {
+    try {
+      const response = await openai.embeddings.create({
+        model: process.env.OPENAI_EMBEDDING_MODEL || 'text-embedding-3-small',
+        input: text,
+        encoding_format: 'float',
+      });
+      return response.data[0]!.embedding;
+    } catch (e) {
+      console.warn('OpenAI embedding failed, falling back to mock vector. Error:', e instanceof Error ? e.message : e);
+    }
+  }
+  // Mock vector of 1536 dimensions
+  return Array.from({ length: 1536 }, () => Math.random() * 2 - 1);
+}
 
 async function main() {
   console.log('Starting seed...');
@@ -89,19 +116,32 @@ async function main() {
   ];
 
   for (const article of acmeKb) {
-    await prisma.kbArticle.upsert({
-      where: {
-        // Upsert by title + tenantId combo
-        // Prisma requires a unique field — using a findFirst + create pattern instead
-        id: (
-          await prisma.kbArticle.findFirst({
-            where: { tenantId: acme.id, title: article.title },
-          })
-        )?.id ?? 'non-existent-id',
-      },
-      update: {},
-      create: { ...article, tenantId: acme.id },
+    // We must use a raw query because Prisma does not natively support writing `Unsupported("vector")` via the ORM yet.
+    const embedding = await getEmbedding(`${article.title}\n\n${article.content}`);
+    const embeddingStr = `[${embedding.join(',')}]`;
+
+    // First ensure the article exists via a regular Prisma query to manage standard fields
+    let record = await prisma.kbArticle.findFirst({
+      where: { tenantId: acme.id, title: article.title },
     });
+
+    if (!record) {
+      record = await prisma.kbArticle.create({
+        data: { ...article, tenantId: acme.id },
+      });
+    } else {
+      record = await prisma.kbArticle.update({
+        where: { id: record.id },
+        data: { ...article },
+      });
+    }
+
+    // Now update the vector embedding explicitly via $executeRaw
+    await prisma.$executeRaw`
+      UPDATE "kb_articles" 
+      SET "embedding" = ${embeddingStr}::vector
+      WHERE "id" = ${record.id}
+    `;
   }
   console.log(`Acme KB articles seeded (${acmeKb.length})`);
 
@@ -168,18 +208,29 @@ async function main() {
   ];
 
   for (const article of globexKb) {
-    await prisma.kbArticle.upsert({
-      where: {
-        id:
-          (
-            await prisma.kbArticle.findFirst({
-              where: { tenantId: globex.id, title: article.title },
-            })
-          )?.id ?? 'non-existent-id',
-      },
-      update: {},
-      create: { ...article, tenantId: globex.id },
+    const embedding = await getEmbedding(`${article.title}\n\n${article.content}`);
+    const embeddingStr = `[${embedding.join(',')}]`;
+
+    let record = await prisma.kbArticle.findFirst({
+      where: { tenantId: globex.id, title: article.title },
     });
+
+    if (!record) {
+      record = await prisma.kbArticle.create({
+        data: { ...article, tenantId: globex.id },
+      });
+    } else {
+      record = await prisma.kbArticle.update({
+        where: { id: record.id },
+        data: { ...article },
+      });
+    }
+
+    await prisma.$executeRaw`
+      UPDATE "kb_articles" 
+      SET "embedding" = ${embeddingStr}::vector
+      WHERE "id" = ${record.id}
+    `;
   }
   console.log(`Globex KB articles seeded (${globexKb.length})`);
 

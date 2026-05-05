@@ -28,3 +28,7 @@ export const UserSchema = z.object({
 export type User = z.infer<typeof UserSchema>;
 
 export * from './auth.js';
+export * from './tenants.js';
+export * from './customers.js';
+export * from './kb.js';
+export * from './tickets.js';
