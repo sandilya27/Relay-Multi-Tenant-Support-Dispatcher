@@ -3,15 +3,15 @@ import { db } from '../../lib/db.js';
 import { NotFoundError, ValidationError } from '../../errors/errors.js';
 import { CreateTicketRequest, UpdateTicketRequest } from '@workspace/types';
 
-// ==========================================
-// Tenant Admin Routes
-// ==========================================
-
 export const getTickets = async (req: Request, res: Response) => {
   const tenantId = req.user!.tenantId!;
+  const { status } = req.query;
   
   const tickets = await db.ticket.findMany({
-    where: { tenantId },
+    where: { 
+      tenantId,
+      ...(status ? { status: status as any } : {}),
+    },
     orderBy: { createdAt: 'desc' },
   });
 
@@ -80,9 +80,7 @@ export const deleteTicket = async (req: Request, res: Response) => {
   });
 };
 
-// ==========================================
-// Public Routes
-// ==========================================
+// Public Route
 
 import { addAgentJob } from '../agent/agent.queue.js';
 
@@ -126,7 +124,7 @@ export const createTicketPublic = async (req: Request, res: Response) => {
     },
   });
 
-  // Phase 4 - Enqueue job to 'agent-dispatch' queue
+  // Enqueue job to 'agent-dispatch' queue
   await addAgentJob(ticket.id, tenant.id);
 
   res.status(201).json({

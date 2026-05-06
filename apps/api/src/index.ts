@@ -14,18 +14,15 @@ import { ticketsRoutes } from './modules/tickets/tickets.routes.js';
 import { HealthCheck } from '@workspace/types';
 import { bullBoardAdapter } from './lib/queues.js';
 
-// Side-effect: Start BullMQ worker
 import './modules/agent/agent.worker.js';
 
 const app = express();
 const port = env.PORT;
 
-// Middleware
 app.use(cors());
 app.use(express.json());
 app.use(httpLogger);
 
-// Bull Board
 app.use('/admin/queues', bullBoardAdapter.getRouter());
 
 // Routes

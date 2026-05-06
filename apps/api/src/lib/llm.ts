@@ -57,6 +57,66 @@ export const AGENT_TOOLS = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'escalate_to_human',
+      description: 'Call this tool if you cannot find a solution in the KB or if the issue requires manual human intervention.',
+      parameters: {
+        type: 'object',
+        properties: {
+          reason: {
+            type: 'string',
+            description: 'The reason why this ticket needs to be handled by a human.',
+          },
+        },
+        required: ['reason'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'set_priority',
+      description: "Update the ticket's priority based on customer tier and urgency.",
+      parameters: {
+        type: 'object',
+        properties: {
+          priority: {
+            type: 'string',
+            enum: ['LOW', 'HIGH'],
+            description: 'The priority level. GOLD tier customers must be HIGH.',
+          },
+          reasoning: {
+            type: 'string',
+            description: 'Reasoning for this priority level.',
+          },
+        },
+        required: ['priority', 'reasoning'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'propose_resolution',
+      description: 'Propose a solution to the customer based on the knowledge base.',
+      parameters: {
+        type: 'object',
+        properties: {
+          public_response: {
+            type: 'string',
+            description: 'The response the customer will see.',
+          },
+          internal_note: {
+            type: 'string',
+            description: 'Detailed internal notes for support staff.',
+          },
+        },
+        required: ['public_response', 'internal_note'],
+      },
+    },
+  },
 ] as const;
 
-export type AgentToolName = 'get_customer_info' | 'search_kb';
+export type AgentToolName = 'get_customer_info' | 'search_kb' | 'escalate_to_human' | 'set_priority' | 'propose_resolution';

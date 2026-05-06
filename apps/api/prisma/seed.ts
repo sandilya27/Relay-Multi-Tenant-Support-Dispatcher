@@ -21,6 +21,7 @@ async function getEmbedding(text: string): Promise<number[]> {
         input: text,
         encoding_format: 'float',
       });
+      console.log(` - Generated real embedding for text: "${text.slice(0, 30)}..."`);
       return response.data[0]!.embedding;
     } catch (e) {
       console.warn('OpenAI embedding failed, falling back to mock vector. Error:', e instanceof Error ? e.message : e);

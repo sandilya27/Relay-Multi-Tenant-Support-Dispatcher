@@ -13,10 +13,10 @@ import { asyncHandler } from '../../utils/asyncHandler.js';
 
 export const ticketsRoutes: Router = Router();
 
-// Public route for ticket intake (no auth required)
+// Public route
 ticketsRoutes.post('/intake/:slug', validateRequest(CreateTicketSchema), asyncHandler(createTicketPublic));
 
-// All following routes require Tenant Admin auth
+// Tenant Admin routes
 ticketsRoutes.use(authenticate, requireTenantAdmin);
 
 ticketsRoutes.get('/', asyncHandler(getTickets));

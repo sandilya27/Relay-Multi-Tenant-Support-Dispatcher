@@ -77,7 +77,6 @@ model Customer {
   tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   tickets Ticket[]
 
-  // A customer email must be unique within a tenant — not globally
   @@unique([tenantId, email])
   @@map("customers")
 }
@@ -109,6 +108,10 @@ model Ticket {
   status              TicketStatus @default(OPEN)
   priority            Priority     @default(LOW)
   suggestedResolution String?      @map("suggested_resolution")
+  publicResponse      String?      @map("public_response")
+  confidenceScore     Int?          @map("confidence_score")
+  kbSimilarityScore   Float?        @map("kb_similarity_score")
+  resolvedBy          String?       @map("resolved_by") // 'AI' or user ID
   agentStatus         AgentStatus  @default(PENDING) @map("agent_status")
   assignedTo          String?      @map("assigned_to")
   createdAt           DateTime     @default(now()) @map("created_at")

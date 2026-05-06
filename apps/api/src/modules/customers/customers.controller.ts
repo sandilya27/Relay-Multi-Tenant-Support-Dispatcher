@@ -4,7 +4,7 @@ import { NotFoundError } from '../../errors/errors.js';
 import { CreateCustomerRequest, UpdateCustomerRequest } from '@workspace/types';
 
 export const getCustomers = async (req: Request, res: Response) => {
-  const tenantId = req.user!.tenantId; // Will be injected by requireTenantAdmin
+  const tenantId = req.user!.tenantId; 
   
   const customers = await db.customer.findMany({
     where: { tenantId: tenantId! },

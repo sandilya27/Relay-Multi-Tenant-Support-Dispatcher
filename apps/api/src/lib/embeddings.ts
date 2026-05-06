@@ -5,10 +5,7 @@ const openai = env.OPENAI_EMBEDDING_API_KEY
   ? new OpenAI({ apiKey: env.OPENAI_EMBEDDING_API_KEY })
   : null;
 
-/**
- * Generates a vector embedding for the given text.
- * Falls back to a mock vector if no OpenAI key is configured.
- */
+
 export async function generateEmbedding(text: string): Promise<number[]> {
   if (openai) {
     try {

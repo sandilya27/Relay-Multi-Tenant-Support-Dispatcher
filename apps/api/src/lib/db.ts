@@ -1,7 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { env } from '../config/env.js';
 
-// prevent creation on multiple prisma instances in dev (on hot reload)
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };

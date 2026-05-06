@@ -1,7 +1,6 @@
 import { Redis } from 'ioredis';
 import { env } from '../config/env.js';
 
-// Prevent multiple Redis Client instances in development (hot reload)
 const globalForRedis = globalThis as unknown as {
   redis: Redis | undefined;
 };

@@ -40,7 +40,6 @@ export const createKbArticle = async (req: Request, res: Response) => {
   const tenantId = req.user!.tenantId!;
   const data = req.body as CreateKbArticleRequest;
 
-  // 1. Create the base record
   const article = await db.kbArticle.create({
     data: {
       ...data,
@@ -48,7 +47,6 @@ export const createKbArticle = async (req: Request, res: Response) => {
     },
   });
 
-  // 2. Generate and store embedding
   const textToEmbed = `${article.title}\n\n${article.content}`;
   const embedding = await generateEmbedding(textToEmbed);
   const embeddingStr = `[${embedding.join(',')}]`;
@@ -80,7 +78,6 @@ export const updateKbArticle = async (req: Request, res: Response) => {
     data,
   });
 
-  // Update embedding if title or content changed
   if (data.title || data.content) {
     const textToEmbed = `${article.title}\n\n${article.content}`;
     const embedding = await generateEmbedding(textToEmbed);

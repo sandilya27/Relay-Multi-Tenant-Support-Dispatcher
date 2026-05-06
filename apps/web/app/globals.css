@@ -1,0 +1,43 @@
+@import "@workspace/ui/globals.css";
+
+@theme {
+  --color-background: #f8fafc;
+  --color-foreground: #0f172a;
+  --color-accent: #6366f1;
+  --color-surface: #ffffff;
+  --color-surface-2: #f1f5f9;
+  --color-border: rgba(0, 0, 0, 0.08);
+}
+
+@layer base {
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+@layer components {
+  .glass {
+    @apply bg-surface border border-border rounded-xl;
+  }
+  
+  .glass-2 {
+    @apply bg-surface-2 border border-border rounded-lg;
+  }
+
+  .stat-badge {
+    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wider uppercase;
+  }
+
+  .relay-input {
+    @apply w-full bg-surface-2 border border-border rounded-lg px-3.5 py-2.5 text-sm text-white outline-none transition-all focus:border-accent focus:ring-2 focus:ring-accent/20 placeholder:text-white/30;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 bg-accent text-white rounded-lg px-5 py-2.5 text-sm font-semibold transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center gap-1.5 bg-transparent border border-border rounded-lg px-4 py-2 text-[13px] text-white/70 transition-all hover:border-accent hover:text-white;
+  }
+}
